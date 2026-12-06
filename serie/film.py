@@ -72,73 +72,96 @@ def chip(c, t, t0, label, x, y):
     text(c, label, 0, 16, 46, "#0b0d18", font="DM Sans", bold=True)
     c.restore()
 
-# ---------- the character: stick figure ----------
+# ---------- the character: comic figure (round head, hair, shirt, stick limbs) ----------
+SKIN = "#f3c48f"; SHIRT = "#2bb8c9"; HAIR = "#4a2e1f"; LINE = (0.07, 0.07, 0.09, 1)
 def algo(c, x, y, s=1.0, t=0.0, eyes=1.0, mouth="smile", look=(0, 0), arms=(0.3, 0.3),
-         squash=0.0, tilt=0.0, blush=True, legs=True):
+         squash=0.0, tilt=0.0, blush=True, legs=True, shirt=None):
+    sh = hexc(shirt or SHIRT)
     c.save(); c.translate(x, y); c.rotate(tilt); c.scale(s * (1 + squash * 0.15), s * (1 - squash * 0.15))
-    INK = (0.97, 0.97, 1.0, 1)
     c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
     if legs:
-        shadow(c, 0, 225, 120, 20, 0.35)
-        sw = math.sin(t * 8) * 6 if squash else 0
+        shadow(c, 0, 228, 110, 18, 0.3)
         for side in (-1, 1):
-            c.move_to(0, 85); c.line_to(side * (50 + sw), 160); c.line_to(side * (58 + sw), 220)
-            c.set_line_width(16); c.set_source_rgba(*INK); c.stroke()
-            c.move_to(side * (58 + sw), 220); c.line_to(side * (88 + sw), 220); c.set_line_width(16); c.stroke()
-    # body line (visible below shirt)
-    c.move_to(0, -45); c.line_to(0, 90); c.set_line_width(16); c.set_source_rgba(*INK); c.stroke()
-    # T-shirt
-    SH = hexc("#25cfc9"); SH2 = hexc("#1aa8a3")
-    c.move_to(-42, -50); c.line_to(42, -50); c.line_to(36, 72); c.line_to(-36, 72); c.close_path(); c.set_source_rgba(*SH); c.fill()
-    c.move_to(-36, 60); c.line_to(36, 60); c.set_line_width(10); c.set_source_rgba(*SH2); c.stroke()
-    # arms (0 down, 1 up) with elbow, short sleeves
+            c.move_to(side * 22, 80); c.line_to(side * 40, 155); c.line_to(side * 44, 215)
+            c.set_line_width(9); c.set_source_rgba(*LINE); c.stroke()
+            c.save(); c.translate(side * 56, 218); c.scale(1.6, 1); c.arc(0, 0, 13, 0, 2 * math.pi); c.restore()
+            c.set_source_rgba(*LINE); c.fill()
+    # arms (behind torso start at shoulders)
+    hands = []
     for side, a in ((-1, arms[0]), (1, arms[1])):
         ang = lerp(1.15, -1.1, a)
-        sx, sy = side * 34, -38
-        ex, ey = sx + side * math.cos(ang) * 66, sy + math.sin(ang) * 66
+        sx, sy = side * 40, -35
+        ex, ey = sx + side * math.cos(ang) * 62, sy + math.sin(ang) * 62
         ang2 = ang - 0.35 * a
-        hx, hy = ex + side * math.cos(ang2) * 66, ey + math.sin(ang2) * 66
-        c.move_to(sx, sy); c.line_to(ex, ey); c.line_to(hx, hy); c.set_line_width(14); c.set_source_rgba(*INK); c.stroke()
-        c.move_to(sx, sy); c.line_to(sx + side * math.cos(ang) * 26, sy + math.sin(ang) * 26)
-        c.set_line_width(30); c.set_source_rgba(*SH); c.stroke()
-        c.arc(hx, hy, 11, 0, 2 * math.pi); c.set_source_rgba(*INK); c.fill()
-    # neck
-    c.move_to(0, -55); c.line_to(0, -45); c.set_line_width(16); c.set_source_rgba(*INK); c.stroke()
+        hx, hy = ex + side * math.cos(ang2) * 62, ey + math.sin(ang2) * 62
+        c.move_to(sx, sy); c.line_to(ex, ey); c.line_to(hx, hy); c.set_line_width(9); c.set_source_rgba(*LINE); c.stroke()
+        hands.append((hx, hy))
+    # torso (shirt tube)
+    rrect(c, -48, -62, 96, 150, 30); c.set_source_rgba(*sh); c.fill_preserve()
+    c.set_line_width(7); c.set_source_rgba(*LINE); c.stroke()
+    c.move_to(-14, -60); c.line_to(0, -40); c.line_to(14, -60); c.set_line_width(5); c.stroke()
+    for hx, hy in hands:
+        c.arc(hx, hy, 14, 0, 2 * math.pi); c.set_source_rgba(*hexc(SKIN)); c.fill_preserve()
+        c.set_line_width(5); c.set_source_rgba(*LINE); c.stroke()
     # head
-    c.arc(0, -120, 72, 0, 2 * math.pi); c.set_source_rgba(*INK); c.fill_preserve()
-    c.set_line_width(5); c.set_source_rgba(0.08, 0.09, 0.16, 1); c.stroke()
-    # hair
-    c.save(); c.arc(0, -120, 75, 0, 2 * math.pi); c.clip()
-    c.move_to(-80, -110)
-    for px, py in [(-62, -150), (-45, -132), (-24, -160), (-4, -138), (16, -162), (36, -136), (56, -156), (80, -112)]:
-        c.line_to(px, py)
-    c.line_to(80, -205); c.line_to(-80, -205); c.close_path(); c.set_source_rgba(*hexc("#3b2a22")); c.fill()
-    c.restore()
-    for px, py in ((-35, -200), (5, -205), (45, -198)):
-        c.move_to(px - 12, py + 22); c.line_to(px, py - 4); c.line_to(px + 12, py + 22); c.close_path(); c.set_source_rgba(*hexc("#3b2a22")); c.fill()
-    DARK = (0.08, 0.09, 0.16, 1)
+    HY = -140
+    c.arc(0, HY, 78, 0, 2 * math.pi); c.set_source_rgba(*hexc(SKIN)); c.fill_preserve()
+    c.set_line_width(7); c.set_source_rgba(*LINE); c.stroke()
+    # hair cap with tuft
+    c.save(); c.arc(0, HY, 78, 0, 2 * math.pi); c.clip()
+    c.move_to(-90, HY - 10); c.curve_to(-60, HY - 50, -20, HY - 40, 0, HY - 52)
+    c.curve_to(25, HY - 38, 60, HY - 48, 90, HY - 15); c.line_to(90, HY - 100); c.line_to(-90, HY - 100); c.close_path()
+    c.set_source_rgba(*hexc(HAIR)); c.fill(); c.restore()
+    c.move_to(-12, HY - 74); c.curve_to(-6, HY - 110, 20, HY - 112, 26, HY - 96); c.curve_to(14, HY - 98, 6, HY - 88, 8, HY - 74)
+    c.close_path(); c.set_source_rgba(*hexc(HAIR)); c.fill_preserve(); c.set_line_width(5); c.set_source_rgba(*LINE); c.stroke()
+    c.arc(0, HY, 78, math.pi * 1.05, math.pi * 1.95); c.set_line_width(7); c.set_source_rgba(*LINE); c.stroke()
+    # eyebrows by mood
+    brow = {"sad": 0.35, "o": -0.15, "big": -0.1, "smile": 0.0, "sleep": 0.0, "angry": -0.45}.get(mouth, 0)
     lx, ly = look
-    for ex in (-26, 26):
+    for side in (-1, 1):
+        bx = side * 28
+        c.save(); c.translate(bx, HY - 34 - (8 if mouth in ("o", "big") else 0)); c.rotate(side * brow)
+        c.move_to(-16, 0); c.line_to(16, 0); c.set_line_width(7); c.set_source_rgba(*LINE); c.stroke(); c.restore()
+    # eyes
+    for side in (-1, 1):
+        ex = side * 28
         if eyes > 0.08:
-            c.save(); c.translate(ex + lx * 8, -132 + ly * 8); c.scale(1, eyes)
-            c.arc(0, 0, 10, 0, 2 * math.pi); c.set_source_rgba(*DARK); c.fill(); c.restore()
+            c.save(); c.translate(ex + lx * 6, HY - 12 + ly * 6); c.scale(1, eyes)
+            r = 13 if mouth == "o" else 10
+            c.arc(0, 0, r, 0, 2 * math.pi); c.set_source_rgba(*LINE); c.fill(); c.restore()
         else:
-            c.move_to(ex - 13, -130); c.curve_to(ex - 5, -122, ex + 5, -122, ex + 13, -130)
-            c.set_line_width(6); c.set_source_rgba(*DARK); c.stroke()
+            c.move_to(ex - 13, HY - 10); c.curve_to(ex - 5, HY - 2, ex + 5, HY - 2, ex + 13, HY - 10)
+            c.set_line_width(6); c.set_source_rgba(*LINE); c.stroke()
     if blush:
-        for bx in (-46, 46):
-            c.save(); c.translate(bx, -105); c.scale(1.4, 1); c.arc(0, 0, 9, 0, 2 * math.pi); c.restore(); fill(c, (1, 0.35, 0.5, 0.5))
-    c.set_source_rgba(*DARK); c.set_line_width(6)
+        for bx in (-50, 50):
+            c.save(); c.translate(bx, HY + 14); c.scale(1.5, 1); c.arc(0, 0, 9, 0, 2 * math.pi); c.restore(); fill(c, (0.95, 0.4, 0.4, 0.35))
+    # mouth
+    my = HY + 28
+    c.set_source_rgba(*LINE); c.set_line_width(6)
     if mouth == "smile":
-        c.arc(0, -110, 22, 0.15 * math.pi, 0.85 * math.pi); c.stroke()
+        c.arc(0, my - 10, 22, 0.15 * math.pi, 0.85 * math.pi); c.stroke()
     elif mouth == "big":
-        c.move_to(-26, -104); c.curve_to(-22, -66, 22, -66, 26, -104); c.close_path(); fill(c, DARK)
+        c.move_to(-28, my - 6); c.curve_to(-24, my + 34, 24, my + 34, 28, my - 6); c.close_path()
+        c.set_source_rgba(*LINE); c.fill_preserve(); c.stroke()
+        c.move_to(-24, my - 4); c.line_to(24, my - 4); c.line_to(20, my + 6); c.line_to(-20, my + 6); c.close_path(); fill(c, "#ffffff")
     elif mouth == "sad":
-        c.arc_negative(0, -78, 20, -0.2 * math.pi, -0.8 * math.pi); c.stroke()
+        c.arc_negative(0, my + 18, 20, -0.2 * math.pi, -0.8 * math.pi); c.stroke()
     elif mouth == "o":
-        c.save(); c.translate(0, -92); c.scale(1, 1.2); c.arc(0, 0, 9, 0, 2 * math.pi); c.restore(); fill(c, DARK)
+        c.save(); c.translate(0, my + 4); c.scale(1, 1.25); c.arc(0, 0, 11, 0, 2 * math.pi); c.restore(); fill(c, LINE)
     elif mouth == "sleep":
-        c.move_to(-10, -92); c.line_to(10, -92); c.stroke()
+        c.move_to(-10, my + 2); c.line_to(10, my + 2); c.stroke()
+    c.restore()
+
+def burst(c, x, y, r, word, col="#ffcf3a", tcol="#e5243f", k=1.0, rot=-0.08, size=None):
+    if k <= 0: return
+    c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k)
+    n = 16
+    c.move_to(r, 0)
+    for i in range(1, 2 * n + 1):
+        a = math.pi * i / n; rr = r if i % 2 == 0 else r * 0.72
+        c.line_to(math.cos(a) * rr, math.sin(a) * rr)
+    c.close_path(); c.set_source_rgba(*hexc(col)); c.fill_preserve(); c.set_line_width(8); c.set_source_rgba(*LINE); c.stroke()
+    text(c, word, 0, (size or r * 0.42) * 0.36, size or r * 0.42, tcol, outline=10)
     c.restore()
 
 def sparkle(c, x, y, r, a, col="#ffffff"):

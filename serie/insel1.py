@@ -1,5 +1,5 @@
 import cairo, math, random, subprocess, sys
-from film import (W, H, FPS, clamp, seg, ease, eout, back, lerp, hexc, rrect, fill, shadow, glow,
+from film import (burst, W, H, FPS, clamp, seg, ease, eout, back, lerp, hexc, rrect, fill, shadow, glow,
                   text, caption, algo, sparkle)
 
 DUR = 26.0
@@ -65,6 +65,7 @@ def s1(c, t):
             c.move_to(760, 0); c.line_to(700, 260); c.line_to(780, 280); c.line_to(690, 560)
             c.set_line_width(10); c.set_source_rgba(1, 1, 1, 1 - f); c.stroke()
     caption(c, t, [("ER HATTE NUR", None), ("1 GEGENSTAND DABEI…", "#ffcf5c")], 0.1, y=420, size=88)
+    burst(c, 540, 1000, 230, "WUSCH!", k=back(seg(t, 3.3, 3.6)))
     if t > 3.9:
         c.set_source_rgba(1, 1, 1, seg(t, 3.9, 4.2)); c.paint()
 
@@ -94,7 +95,7 @@ def s2(c, t):
     mouth = "sleep" if t < 1.2 else ("o" if t < 3.4 else ("smile" if t < 4.3 else ("o" if not dead else "sad")))
     eyes = 0 if t < 1.2 else 1
     if 1.2 < t < 1.8: eyes = 1 if int(t * 6) % 3 else 0.1
-    algo(c, x, y, 1.0, t, eyes=eyes, mouth=mouth, look=look if not phone else (0.6, 0.5), tilt=tilt,
+    algo(c, x, y, 1.25, t, eyes=eyes, mouth=mouth, look=look if not phone else (0.6, 0.5), tilt=tilt,
          arms=(0.25, 0.75 if phone else 0.25))
     if phone:
         k = back(seg(t, 3.4, 3.7))
@@ -108,6 +109,8 @@ def s2(c, t):
             c.rectangle(-24, -16, 5, 20); fill(c, (1, 0.15, 0.3, 1 if blink else 0.3))
             text(c, "1%", 0, 50, 40, "#e5243f", font="DM Sans", bold=True)
         c.restore()
+    if 5.0 < t < 6.3:
+        burst(c, 760, 900, 170, "AUS!", k=back(seg(t, 5.0, 5.25)), rot=0.1)
     if t < 3.4:
         caption(c, t, [("TAG 1:", "#ffcf5c"), ("GESTRANDET.", None)], 0.6, y=420, size=110)
     elif t < 5.0:
@@ -124,7 +127,7 @@ def s3(c, t):
     rub = 1.0 < t < 3.6
     a = math.sin(t * 28) if rub else 0
     sad = t > 3.6
-    algo(c, x, y, 1.0, t, eyes=1, mouth="sad" if sad else ("o" if rub else "smile"), look=(0.3, 1) if rub else (0, 0.3),
+    algo(c, x, y, 1.25, t, eyes=1, mouth="sad" if sad else ("o" if rub else "smile"), look=(0.3, 1) if rub else (0, 0.3),
          arms=(0.45 + 0.12 * a, 0.45 - 0.12 * a), squash=0.05 * a)
     # sticks
     if t > 0.6:
@@ -137,6 +140,8 @@ def s3(c, t):
     if 0 < p < 1:
         for i in range(3):
             c.arc(x + 20 + i * 20, y - p * 160 - i * 40, 20 + p * 30, 0, 2 * math.pi); fill(c, (0.85, 0.85, 0.9, 0.6 * (1 - p)))
+    if 3.6 < t < 4.8:
+        burst(c, 760, 1000, 160, "PFFF…", col="#d9d9e6", tcol="#555a70", k=back(seg(t, 3.6, 3.85)), rot=0.12)
     if t > 4.2:
         c.set_source_rgba(0.02, 0.03, 0.1, 0.8 * ease(seg(t, 4.2, 6.0))); c.paint()
     if t < 3.6:
@@ -179,7 +184,7 @@ def s4(c, t, freeze=False):
     palm(c, 880, 1300, t, col="#163b2c", trunk="#3b2a2a")
     turned = t > 2.7
     jit = math.sin(t * 60) * 4 if not turned else 0
-    algo(c, 600 + jit, 1290, 1.0, t, eyes=1.25 if turned else 1, mouth="o" if turned else "sad",
+    algo(c, 600 + jit, 1290, 1.25, t, eyes=1.25 if turned else 1, mouth="o" if turned else "sad",
          look=(-1, -0.2) if turned else (0.4, 0.6), arms=(0.05, 0.05) if not turned else (0.35, 0.6))
     if turned:
         k = back(seg(t, 2.7, 3.0))
