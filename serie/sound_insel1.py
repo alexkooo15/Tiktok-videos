@@ -4,7 +4,9 @@ N = int(SR * DUR); out = np.zeros(N)
 rng = np.random.default_rng(3)
 
 def add(sig, t0, gain=1.0):
-    i = int(t0 * SR); j = min(N, i + len(sig)); out[i:j] += sig[:j - i] * gain
+    i = int(t0 * SR)
+    if i < 0: sig = sig[-i:]; i = 0
+    j = min(N, i + len(sig)); out[i:j] += sig[:j - i] * gain
 
 def lp(x, f):
     a = 1 - np.exp(-2 * np.pi * f / SR); y = np.zeros_like(x); s = 0.0
@@ -65,6 +67,42 @@ add(lp(noise(3.0), 1500) * (tt / 3) ** 2, 20.2, 0.5)                    # riser 
 add(lp(noise(2.5), 60) * 8 * np.exp(-np.arange(int(2.5 * SR)) / SR * 1.5), 23.2, 0.9)
 for f in (220, 277, 330):
     add(tone(f, 2.8, r=1.5, a=0.3, harm=0.2), 23.3, 0.12)
+
+
+# ===== tension layer =====
+def whoosh(d=0.35):
+    n = int(d * SR); x = rng.standard_normal(n); y = np.zeros(n); a = 0.0
+    fs = np.linspace(400, 4000, n)
+    for i in range(n):
+        k = min(0.99, 2 * np.pi * fs[i] / SR); a += k * (x[i] - a); y[i] = a
+    return y * np.sin(np.pi * np.arange(n) / n) ** 2
+
+def hit(d=1.2, f=45):
+    n = int(d * SR); t = np.arange(n) / SR
+    body = np.sin(2 * np.pi * np.cumsum(f + 120 * np.exp(-t * 18)) / SR) * np.exp(-t * 3)
+    return body * 1.2 + lp(rng.standard_normal(n), 300) * 3 * np.exp(-t * 6)
+
+for tt in (0.1, 4.8, 7.6, 9.2, 11.4, 14.8, 17.4, 19.9, 20.2, 23.3):
+    add(whoosh(), tt - 0.15, 0.9)
+for tt, g in ((0.0, 0.8), (3.9, 1.0), (9.2, 0.6), (14.8, 0.5), (19.4, 1.0), (20.2, 1.0), (23.2, 1.2)):
+    add(hit(), tt, g)
+# phone vibrate buzz
+n = int(0.5 * SR); t = np.arange(n) / SR
+for k in range(2): add(np.sign(np.sin(2 * np.pi * 150 * t)) * 0.4 * (np.sin(np.pi * t / 0.5)), 7.6 + k * 0.6, 0.4)
+# wind howl at sunset/night
+n = int(12 * SR); t = np.arange(n) / SR
+wind = lp(rng.standard_normal(n), 500) * (0.5 + 0.5 * np.sin(2 * np.pi * t / 4)) * np.minimum(1, t / 2)
+add(wind * 2, 14.0, 0.35)
+# accelerating clock ticks at night
+tt = 17.4; gap = 0.5
+while tt < 23.1:
+    add(tone(2000, 0.03, r=0.008, harm=0) + lp(rng.standard_normal(int(0.03 * SR)), 3000) * 0.5, tt, 0.5)
+    tt += gap; gap = max(0.12, gap * 0.92)
+# deep tension pulse throughout (stronger at night)
+n = int(DUR * SR); t = np.arange(n) / SR
+pulse = np.sin(2 * np.pi * 41 * t) * (np.sin(2 * np.pi * 1.0 * t) > 0.6)
+ramp = np.where(t < 4.2, 0.5, np.where(t < 11.2, 0.15, np.where(t < 17.2, 0.35, 0.8)))
+out += lp(pulse * ramp, 200) * 2.0
 
 out = out / np.max(np.abs(out)) * 0.9
 f = int(0.3 * SR); out[-f:] *= np.linspace(1, 0, f)

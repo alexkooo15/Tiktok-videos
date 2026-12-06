@@ -162,6 +162,17 @@ def s4(c, t, freeze=False):
         glow(c, lx, ly, 220 * li, "#25f4ee", 0.7 * pul * li)
         c.arc(lx, ly, 22 * li, 0, 2 * math.pi); fill(c, (0.75, 1, 1, li))
         c.save(); c.translate(lx, ly + 60); c.scale(3, 0.4); glow(c, 0, 0, 80 * li, "#25f4ee", 0.4 * li); c.restore()
+    rise = ease(seg(t, 2.2, 3.4))
+    if rise > 0:
+        c.save(); c.translate(lx, ly + 40 - 230 * rise)
+        c.move_to(-60, 120); c.curve_to(-70, -40, -45, -150, 0, -160); c.curve_to(45, -150, 70, -40, 60, 120); c.close_path()
+        fill(c, (0.01, 0.02, 0.05, 0.95))
+        eye = 0.5 + 0.5 * math.sin(t * 9)
+        for ex in (-20, 20):
+            glow(c, ex, -100, 30, "#fe2c55", 0.8 * rise)
+            c.arc(ex, -100, 7, 0, 2 * math.pi); fill(c, (1, 0.25, 0.35, rise))
+        c.restore()
+        sea(c, t, 1035, ["#0b1834"], amp=8, layers=1)
     c.move_to(0, 1210)
     for x in range(0, W + 41, 40): c.line_to(x, 1200 + math.sin(x / 200) * 25)
     c.line_to(W, H); c.line_to(0, H); c.close_path(); fill(c, "#4a4060")
@@ -178,14 +189,14 @@ def s4(c, t, freeze=False):
         if t < 2.7:
             caption(c, t, [("NACHT 1.", None), ("ES WIRD KALT…", "#25f4ee")], 0.2, y=420, size=110)
         else:
-            caption(c, t, [("WAS LEUCHTET DA", None), ("IM WASSER?!", "#25f4ee")], 2.7, y=420, size=100)
+            caption(c, t, [("ER IST", None), ("NICHT ALLEIN.", "#fe2c55")], 3.0, y=420, size=120) if t > 3.0 else caption(c, t, [("WAS LEUCHTET DA", None), ("IM WASSER?!", "#25f4ee")], 2.7, y=420, size=100)
         daycounter(c, "TAG 1")
 
 # ---------- S5: cliffhanger freeze + subscribe (23.2 - 26) ----------
 def s5(c, t):
     s4(c, 6.0, freeze=True)
     c.set_source_rgba(0, 0, 0, 0.55 * eout(seg(t, 0, 0.3))); c.paint()
-    caption(c, t, [("FORTSETZUNG", None), ("FOLGT…", "#ffcf5c")], 0.1, y=560, size=120)
+    caption(c, t, [("WER", None), ("IST DAS?!", "#fe2c55")], 0.1, y=560, size=130)
     k = back(seg(t, 0.6, 1.0))
     if k > 0:
         pul = 1 + 0.05 * math.sin(t * 9)
@@ -198,7 +209,21 @@ def s5(c, t):
 
 SCENES = [(0.0, 4.2, s1), (4.2, 11.2, s2), (11.2, 17.2, s3), (17.2, 23.2, s4), (23.2, 26.0, s5)]
 
+SHAKE = [(0.9, 0.5, 14), (2.5, 0.5, 14), (3.2, 1.0, 26), (19.4, 0.6, 18), (20.2, 0.7, 10), (23.2, 0.6, 22)]
 def frame(c, T):
+    amp = (6 if T < 4.2 else 0)
+    for t0, d, a in SHAKE:
+        if t0 <= T < t0 + d: amp = max(amp, a * (1 - (T - t0) / d))
+    c.save()
+    if amp:
+        c.translate(math.sin(T * 91) * amp, math.cos(T * 73) * amp); c.scale(1.03, 1.03); c.translate(-16, -29)
+    _frame(c, T)
+    c.restore()
+    g = cairo.RadialGradient(540, 960, 500, 540, 960, 1250)
+    g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.55)
+    c.set_source(g); c.paint()
+
+def _frame(c, T):
     for a, b, fn in SCENES:
         if a <= T < b or (fn is s5 and T >= a):
             fn(c, T - a)
