@@ -116,7 +116,7 @@ def algo(c, x, y, s=1.0, t=0.0, eyes=1.0, mouth="smile", look=(0, 0), arms=(0.3,
     c.close_path(); c.set_source_rgba(*hexc(HAIR)); c.fill_preserve(); c.set_line_width(5); c.set_source_rgba(*LINE); c.stroke()
     c.arc(0, HY, 78, math.pi * 1.05, math.pi * 1.95); c.set_line_width(7); c.set_source_rgba(*LINE); c.stroke()
     # eyebrows by mood
-    brow = {"sad": 0.35, "o": -0.15, "big": -0.1, "smile": 0.0, "sleep": 0.0, "angry": -0.45}.get(mouth, 0)
+    brow = {"teeth": -0.45, "sad": 0.35, "o": -0.15, "big": -0.1, "smile": 0.0, "sleep": 0.0, "angry": -0.45}.get(mouth, 0)
     lx, ly = look
     for side in (-1, 1):
         bx = side * 28
@@ -150,6 +150,12 @@ def algo(c, x, y, s=1.0, t=0.0, eyes=1.0, mouth="smile", look=(0, 0), arms=(0.3,
         c.save(); c.translate(0, my + 4); c.scale(1, 1.25); c.arc(0, 0, 11, 0, 2 * math.pi); c.restore(); fill(c, LINE)
     elif mouth == "sleep":
         c.move_to(-10, my + 2); c.line_to(10, my + 2); c.stroke()
+    elif mouth == "teeth":
+        rrect(c, -30, my - 10, 60, 30, 8); c.set_source_rgba(1, 1, 1, 1); c.fill_preserve()
+        c.set_source_rgba(*LINE); c.set_line_width(5); c.stroke()
+        c.move_to(-30, my + 5); c.line_to(30, my + 5); c.set_line_width(3); c.stroke()
+        for tx in (-15, 0, 15):
+            c.move_to(tx, my - 10); c.line_to(tx, my + 20); c.stroke()
     c.restore()
 
 def burst(c, x, y, r, word, col="#ffcf3a", tcol="#e5243f", k=1.0, rot=-0.08, size=None):
