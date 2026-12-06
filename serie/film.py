@@ -85,21 +85,37 @@ def algo(c, x, y, s=1.0, t=0.0, eyes=1.0, mouth="smile", look=(0, 0), arms=(0.3,
             c.move_to(0, 85); c.line_to(side * (50 + sw), 160); c.line_to(side * (58 + sw), 220)
             c.set_line_width(16); c.set_source_rgba(*INK); c.stroke()
             c.move_to(side * (58 + sw), 220); c.line_to(side * (88 + sw), 220); c.set_line_width(16); c.stroke()
-    # body
+    # body line (visible below shirt)
     c.move_to(0, -45); c.line_to(0, 90); c.set_line_width(16); c.set_source_rgba(*INK); c.stroke()
-    # arms (0 down, 1 up) with elbow
+    # T-shirt
+    SH = hexc("#25cfc9"); SH2 = hexc("#1aa8a3")
+    c.move_to(-42, -50); c.line_to(42, -50); c.line_to(36, 72); c.line_to(-36, 72); c.close_path(); c.set_source_rgba(*SH); c.fill()
+    c.move_to(-36, 60); c.line_to(36, 60); c.set_line_width(10); c.set_source_rgba(*SH2); c.stroke()
+    # arms (0 down, 1 up) with elbow, short sleeves
     for side, a in ((-1, arms[0]), (1, arms[1])):
         ang = lerp(1.15, -1.1, a)
-        ex, ey = side * math.cos(ang) * 70, -15 + math.sin(ang) * 70
+        sx, sy = side * 34, -38
+        ex, ey = sx + side * math.cos(ang) * 66, sy + math.sin(ang) * 66
         ang2 = ang - 0.35 * a
-        hx, hy = ex + side * math.cos(ang2) * 70, ey + math.sin(ang2) * 70
-        c.move_to(0, -15); c.line_to(ex, ey); c.line_to(hx, hy); c.set_line_width(14); c.set_source_rgba(*INK); c.stroke()
-    # scarf (brand accent)
-    c.move_to(-34, -45); c.curve_to(-10, -30, 10, -30, 34, -45); c.set_line_width(20); c.set_source_rgba(*hexc("#25f4ee")); c.stroke()
-    c.move_to(20, -40); c.line_to(38, 5); c.set_line_width(16); c.set_source_rgba(*hexc("#fe2c55")); c.stroke()
+        hx, hy = ex + side * math.cos(ang2) * 66, ey + math.sin(ang2) * 66
+        c.move_to(sx, sy); c.line_to(ex, ey); c.line_to(hx, hy); c.set_line_width(14); c.set_source_rgba(*INK); c.stroke()
+        c.move_to(sx, sy); c.line_to(sx + side * math.cos(ang) * 26, sy + math.sin(ang) * 26)
+        c.set_line_width(30); c.set_source_rgba(*SH); c.stroke()
+        c.arc(hx, hy, 11, 0, 2 * math.pi); c.set_source_rgba(*INK); c.fill()
+    # neck
+    c.move_to(0, -55); c.line_to(0, -45); c.set_line_width(16); c.set_source_rgba(*INK); c.stroke()
     # head
     c.arc(0, -120, 72, 0, 2 * math.pi); c.set_source_rgba(*INK); c.fill_preserve()
     c.set_line_width(5); c.set_source_rgba(0.08, 0.09, 0.16, 1); c.stroke()
+    # hair
+    c.save(); c.arc(0, -120, 75, 0, 2 * math.pi); c.clip()
+    c.move_to(-80, -110)
+    for px, py in [(-62, -150), (-45, -132), (-24, -160), (-4, -138), (16, -162), (36, -136), (56, -156), (80, -112)]:
+        c.line_to(px, py)
+    c.line_to(80, -205); c.line_to(-80, -205); c.close_path(); c.set_source_rgba(*hexc("#3b2a22")); c.fill()
+    c.restore()
+    for px, py in ((-35, -200), (5, -205), (45, -198)):
+        c.move_to(px - 12, py + 22); c.line_to(px, py - 4); c.line_to(px + 12, py + 22); c.close_path(); c.set_source_rgba(*hexc("#3b2a22")); c.fill()
     DARK = (0.08, 0.09, 0.16, 1)
     lx, ly = look
     for ex in (-26, 26):
