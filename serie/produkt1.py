@@ -4,6 +4,9 @@ from film import (burst, W, H, FPS, clamp, seg, ease, eout, back, lerp, hexc, rr
                   text, caption, algo, sparkle, LINE)
 
 DUR = 22.0
+import json, os
+VT = json.load(open("out/voice_p1.json")) if os.path.exists("out/voice_p1.json") else []
+def per(i, n): return VT[i]["dur"] / n * 0.97 if VT else 0.26
 CREAM = "#f7f1e3"
 
 # ---------- seven-segment display ----------
@@ -79,6 +82,56 @@ def pct_at(T):
     if T < 9.0: return 1
     return int(lerp(1, 100, eout(seg(T, 9.0, 16.0))))
 
+FONT = "Archivo Black"
+def kara(c, T, t0, words, per=0.26, y=300, size=78, hl=()):
+    if T < t0: return
+    c.select_font_face(FONT, 0, 0); c.set_font_size(size)
+    sp = c.text_extents(" ").x_advance + 6
+    ws = [(w, c.text_extents(w).x_advance) for w in words]
+    lines, cur, wsum = [], [], 0
+    for i, (w, wd) in enumerate(ws):
+        if cur and wsum + wd > 940: lines.append(cur); cur, wsum = [], 0
+        cur.append(i); wsum += wd + sp
+    if cur: lines.append(cur)
+    idx = int((T - t0) / per)
+    for li, line in enumerate(lines):
+        total = sum(ws[i][1] for i in line) + sp * (len(line) - 1)
+        x = 540 - total / 2; yy = y + li * size * 1.15
+        for i in line:
+            w, wd = ws[i]
+            if i in hl and i <= idx:
+                c.save(); c.translate(x + wd / 2, yy - size * 0.36); c.rotate(-0.02)
+                rrect(c, -wd / 2 - 14, -size * 0.62, wd + 28, size * 1.2, 14); fill(c, "#ffc21a"); c.restore()
+                col = "#111111"; ol = 0
+            else:
+                col = "#ffffff" if i <= idx else (0.62, 0.62, 0.62, 1); ol = 14
+            pop = 1.0
+            if i == idx: pop = 1 + 0.12 * (1 - clamp((T - t0 - idx * per) / 0.12))
+            c.save(); c.translate(x + wd / 2, yy); c.scale(pop, pop); c.translate(-(x + wd / 2), -yy)
+            c.move_to(x, yy); c.text_path(w)
+            if ol:
+                c.set_source_rgba(0, 0, 0, 0.9); c.set_line_width(ol); c.set_line_join(cairo.LINE_JOIN_ROUND); c.stroke_preserve()
+            c.set_source_rgba(*hexc(col)); c.fill(); c.restore()
+            x += wd + sp
+
+def namepill(c, T, t0, label):
+    k = back(seg(T, t0, t0 + 0.3))
+    if k <= 0: return
+    c.select_font_face("DM Sans", 0, cairo.FONT_WEIGHT_BOLD); c.set_font_size(54)
+    w = c.text_extents(label).x_advance + 70
+    c.save(); c.translate(540, 1575); c.scale(k, k)
+    rrect(c, -w / 2, -48, w, 96, 48); fill(c, (0.08, 0.08, 0.1, 0.88))
+    text(c, label, 0, 19, 54, "#ffffff", font="DM Sans", bold=True); c.restore()
+
+def pill(c, T, t0, t1, label):
+    k = back(seg(T, t0, t0 + 0.3)) * (1 - seg(T, t1, t1 + 0.2))
+    if k <= 0: return
+    c.select_font_face("DM Sans", 0, cairo.FONT_WEIGHT_BOLD); c.set_font_size(58)
+    w = c.text_extents(label).x_advance + 80
+    c.save(); c.translate(540, 1300); c.rotate(-0.03); c.scale(k, k)
+    rrect(c, -w / 2, -52, w, 104, 52); fill(c, "#ffc21a")
+    text(c, label, 0, 20, 58, "#111111", font="DM Sans", bold=True); c.restore()
+
 def frame(c, T):
     shake = 10 if 0.3 < T < 0.8 else 0
     c.save()
@@ -87,7 +140,9 @@ def frame(c, T):
     pct = pct_at(T)
     # LED counters like a scoreboard
     blink = 1.0 if pct > 1 or int(T * 4) % 2 else 0.25
-    led(c, 305, 190, "DEIN AKKU", pct, "#e5243f" if pct < 20 else ("#f5b01a" if pct < 60 else "#7dff4a"), blink)
+    c.save(); c.translate(540, 560); c.scale(0.62, 0.62); c.translate(-235, -125)
+    led(c, 0, 0, "DEIN AKKU", pct, "#e5243f" if pct < 20 else ("#f5b01a" if pct < 60 else "#7dff4a"), blink)
+    c.restore()
     # main character
     mood = "teeth" if T < 5.5 else ("o" if T < 9.0 else ("smile" if pct < 80 else "big"))
     jump = math.sin(math.pi * seg(T, 16.0, 16.6)) * 140 + (math.sin(math.pi * seg(T, 17.0, 17.6)) * 100)
@@ -111,32 +166,38 @@ def frame(c, T):
     if 6.0 <= T < 8.9:
         sc = lerp(0.5, 1.6, back(rev)) * (1 - outv * 0.7)
         powerbank(c, lerp(540, 560, outv), lerp(900, 1150, outv), sc, rot=lerp(-0.2, 0.08, rev), shine=seg(T, 6.4, 7.2))
-        burst(c, 540, 560, 270, "SLIM-POWERBANK", k=back(seg(T, 6.2, 6.5)) * (1 - outv), size=48)
+
     if T >= 8.9:
         # placed between them, cable to phone
-        px, py = 560, 1330
-        powerbank(c, px, py, 0.5, rot=0.0)
+        hero = eout(seg(T, 8.9, 9.4))
+        px, py = 540, lerp(1330, 1090, hero)
+        powerbank(c, px, py, lerp(0.5, 1.05, hero), rot=0.0, shine=seg(T, 9.4, 10.2) + seg(T, 13.0, 13.8))
         if T < 16:
-            c.move_to(px, py - 62); c.curve_to(px - 40, py - 200, hx + 60, hy + 160, hx + 30, hy + 50)
+            c.move_to(px, py - 130); c.curve_to(px - 20, py - 230, hx + 80, hy - 120, hx + 30, hy - 110)
             c.set_line_width(8); c.set_source_rgba(*LINE); c.stroke()
-            if int(T * 6) % 2: sparkle(c, hx + 30, hy + 50, 22, 1, "#ffcf3a")
-    # captions
+            if int(T * 6) % 2: sparkle(c, hx + 30, hy - 110, 22, 1, "#ffcf3a")
+    # captions: word-by-word like product channels
     if T < 4.0:
-        caption(c, T, [("HANDY LEER.", None), ("ZUG WEG.", "#e5243f")], 0.2, y=560, size=110)
-        burst(c, 820, 900, 150, "1 %!!", k=back(seg(T, 0.4, 0.7)), rot=0.12)
+        kara(c, T, 0.15, ["HANDY", "LEER.", "ZUG", "WEG.", "KEIN", "KABEL."], per=per(0, 6), hl=(4, 5))
+        burst(c, 830, 950, 140, "1 %!!", k=back(seg(T, 0.4, 0.7)), rot=0.12)
     elif T < 6.0:
-        caption(c, T, [("„BRO… NIMM", None), ("MEINE.“", "#2bbf4a")], 4.4, y=560, size=110)
+        kara(c, T, 4.0, ["BIS", "SEIN", "KUMPEL", "DAS", "HIER", "RAUSHOLT…"], per=per(1, 6), hl=(3, 4))
     elif T < 9.0:
-        pass
-    elif T < 16.6:
-        featurechip(c, T, 9.6, "So dünn wie dein Handy", 540)
-        featurechip(c, T, 11.4, "Passt in jede Hosentasche", 655)
-        featurechip(c, T, 13.2, "Lädt dich überall auf", 770)
-    else:
-        burst(c, 760, 760, 190, "100 %!", col="#7dff4a", tcol="#16161a", k=back(seg(T, 16.0, 16.3)), rot=-0.1)
+        kara(c, T, 6.1, ["DIE", "SLIM-POWERBANK."], per=per(2, 2), hl=(1,))
+        burst(c, 820, 760, 120, "WOW!", k=back(seg(T, 6.4, 6.7)) * (1 - seg(T, 8.4, 8.8)), rot=0.15)
+    elif T < 12.5:
+        kara(c, T, 9.0, ["SO", "DÜNN", "WIE", "DEIN", "HANDY."], per=per(3, 5), hl=(3, 4))
+        pill(c, T, 9.8, 12.3, "dünn wie ein Handy")
+    elif T < 16.0:
+        kara(c, T, 12.5, ["UND", "SIE", "PASST", "IN", "JEDE", "TASCHE."], per=per(4, 6), hl=(4, 5))
+        pill(c, T, 13.2, 15.8, "passt in die Hosentasche")
+    elif T < 18.0:
+        kara(c, T, 16.0, ["100 %.", "ZUG", "ERWISCHT."], per=per(5, 3), hl=(0,))
+        burst(c, 820, 800, 150, "100 %!", col="#7dff4a", tcol="#16161a", k=back(seg(T, 16.0, 16.3)), rot=-0.1)
+    if 6.4 < T < 18.0: namepill(c, T, 6.4, "Slim-Powerbank")
     if T >= 18.0:
         c.set_source_rgba(0, 0, 0, 0.6 * eout(seg(T, 18.0, 18.3))); c.paint()
-        caption(c, T, [("WELCHES GADGET", None), ("TESTET STRICHI", "#ffcf3a"), ("ALS NÄCHSTES?", "#ffcf3a")], 18.1, y=640, size=96)
+        kara(c, T, 18.2, ["WELCHES", "GADGET", "SOLL", "STRICHI", "ALS", "NÄCHSTES", "TESTEN?", "FOLG", "MIR", "FÜR", "TEIL", "2!"], per=per(6, 12), y=470, size=74, hl=(1, 7, 8))
         k = back(seg(T, 18.6, 19.0))
         if k > 0:
             pul = 1 + 0.05 * math.sin(T * 9)
