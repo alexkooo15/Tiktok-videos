@@ -22,7 +22,7 @@ def seg7(c, x, y, h, ch, col, off=(1, 1, 1, 0.07)):
         c.set_source_rgba(*(hexc(col) if k in SEGS[ch] else off)); c.stroke()
     return w + h * 0.3
 
-def led(c, x, y, label, value, col, blink=1.0):
+def led(c, x, y, label, value, col, blink=1.0, unit="%"):
     rrect(c, x, y, 470, 250, 18); fill(c, "#101012")
     c.set_line_width(8); rrect(c, x, y, 470, 250, 18); c.set_source_rgba(*LINE); c.stroke()
     text(c, label, x + 235, y + 52, 40, "#ffffff", font="DM Sans", bold=True)
@@ -30,7 +30,7 @@ def led(c, x, y, label, value, col, blink=1.0):
     cx = x + 40
     cc = hexc(col); cc = (cc[0], cc[1], cc[2], blink)
     for ch in s: cx += seg7(c, cx, y + 85, 120, ch, cc)
-    text(c, "%", cx + 30, y + 205, 80, cc, font="DM Sans", bold=True, align="l")
+    if unit: text(c, unit, cx + 30, y + 205, 80, cc, font="DM Sans", bold=True, align="l")
 
 def bg(c):
     c.set_source_rgba(*hexc(CREAM)); c.paint()
